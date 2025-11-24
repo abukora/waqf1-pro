@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة وقف فاطمة هانم - الإصدار المالي 2025</title>
+    <meta name="description" content="نظام متكامل لإدارة إيجارات ومستأجري وقف فاطمة هانم البقلية">
+
+    <!-- مكتبات -->
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <style>
+        :root{--main:#0f3460;--accent:#1e56a0;--success:#16a085;--warning:#f39c12;--danger:#e74c3c;--gold:#f1c40f;--light:#f8f9fa}
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Cairo',sans-serif;background:linear-gradient(135deg,#e3f2fd,#bbdefb);min-height:100vh;padding:15px 10px;line-height:1.7;color:#333}
+        .container{max-width:1600px;margin:0 auto;background:white;border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.15);overflow:hidden}
+        header{background:linear-gradient(120deg,var(--main),var(--accent));color:white;padding:40px 20px;text-align:center;position:relative;overflow:hidden}
+        header::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 30% 50%,rgba(255,255,255,.15),transparent 70%);pointer-events:none}
+        h1{font-size:2.6rem;margin-bottom:10px;font-weight:900;text-shadow:0 4px 10px rgba(0,0,0,.3)}
+        .subtitle{font-size:1.3rem;opacity:.95;font-weight:500}
+        .loading{text-align:center;padding:100px;font-size:1.8rem;color:var(--accent);background:#f8f9fa;margin:20px;border-radius:20px}
+        .loading i{margin-bottom:25px;font-size:4rem;animation:spin 2s linear infinite}
+        @keyframes spin{100%{transform:rotate(360deg)}}
+        .actions{padding:25px;background:#f8fafc;display:flex;flex-wrap:wrap;gap:16px;justify-content:center;border-bottom:2px solid #e2e8f0}
+        .btn{padding:16px 36px;border:none;border-radius:14px;font-weight:bold;cursor:pointer;font-size:1.1rem;transition:all .35s;display:inline-flex;align-items:center;gap:12px;color:white;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+        .btn-primary{background:var(--accent)}
+        .btn-success{background:var(--success)}
+        .btn-warning{background:var(--warning);color:#000}
+        .btn-danger{background:var(--danger)}
+        .btn-gold{background:var(--gold);color:#000}
+        .btn:hover{transform:translateY(-5px);box-shadow:0 15px 35px rgba(0,0,0,.3)}
+        .controls{padding:30px;background:white;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:20px;border-bottom:3px solid var(--accent)}
+        .search-box{position:relative}
+        #globalSearch{width:100%;padding:20px 65px 20px 25px;border:3px solid #e0e0e0;border-radius:16px;font-size:1.2rem;background:#fafafa;transition:all .3s}
+        #globalSearch:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 8px rgba(30,86,160,.2);background:white}
+        .search-icon{position:absolute;left:25px;top:50%;transform:translateY(-50%);font-size:1.8rem;color:var(--accent)}
+        .stats{padding:22px;background:linear-gradient(135deg,#e8f5e9,#c8e6c9);color:var(--success);font-weight:bold;font-size:1.4rem;text-align:center;border-radius:0 0 18px 18px}
+        .stats strong{color:var(--main);font-size:1.6rem}
+        .table-container{overflow-x:auto;padding:20px}
+        table{width:100%;border-collapse:separate;border-spacing:0 10px;margin-top:10px;font-size:1.02rem}
+        th{background:var(--main);color:white;padding:22px 14px;text-align:center;font-weight:bold;position:sticky;top:0;z-index:10;border-radius:10px 10px 0 0}
+        td{padding:20px 14px;text-align:center;background:#f8fbff;border-bottom:1px solid #e2e8f0}
+        tr:hover td{background:#e3f2fd}
+        .money{font-weight:900;color:var(--success);font-size:1.1em}
+        .encroach{color:#c41e3a;font-weight:bold}
+        .actions-col{width:130px}
+        .edit-btn{background:var(--warning);color:#000}
+        .delete-btn{background:var(--danger)}
+        .edit-btn,.delete-btn{padding:10px;border-radius:8px;text-decoration:none;margin:3px;font-size:1.1rem}
+        .card-view{display:none;padding:20px}
+        .card{background:white;border-radius:18px;padding:25px;margin-bottom:25px;box-shadow:0 10px 30px rgba(0,0,0,.12);transition:.3s;border-left:6px solid var(--accent)}
+        .card:hover{transform:translateY(-8px);box-shadow:0 20px 40px rgba(0,0,0,.18)}
+        .card h3{background:var(--accent);color:white;padding:18px;border-radius:14px;margin:-25px -25px 25px -25px;font-size:1.6rem}
+        .card p{margin:16px 0;font-size:1.1rem}
+        .card span{font-weight:bold;color:var(--main)}
+        .modal{display:none;position:fixed;z-index:1000;inset:0;background:rgba(0,0,0,.6);align-items:center;justify-content:center}
+        .modal-content{background:white;border-radius:20px;width:95%;max-width:700px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+        .modal-header{background:var(--accent);color:white;padding:25px;text-align:center;font-size:1.6rem;border-radius:18px 18px 0 0}
+        .modal-body{padding:30px}
+        .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+        .form-group label{display:block;margin-bottom:8px;font-weight:bold;color:var(--main)}
+        .form-group input, .form-group select{padding:14px;border:2px solid #ddd;border-radius:10px;width:100%;font-size:1.1rem}
+        .close{position:absolute;left:20px;top:20px;font-size:30px;cursor:pointer;color:white}
+        .total-calc{background:#fff8e1;padding:20px;border-radius:12px;margin:20px 0;text-align:center;font-size:1.4rem;font-weight:bold;color:var(--gold);border:2px dashed var(--warning)}
+        @media(max-width:992px){
+            .table-container{display:none}
+            .card-view{display:block}
+            h1{font-size:2.2rem}
+        }
+        @media(max-width:480px){
+            .actions{flex-direction:column}
+            .btn{width:100%;justify-content:center}
+            .controls{grid-template-columns:1fr}
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>وقف فاطمة هانم البقلية</h1>
+            <p class="subtitle">النظام المالي المتكامل 2025 - إيجارات • خاط • تأمينات • جملة</p>
+        </header>
+
+        <div class="loading" id="loading">
+            <i class="fas fa-coins"></i><br><br>
+            جاري تحميل بيانات الإيجارات...
+        </div>
+
+        <div id="app" style="display:none;">
+            <div class="actions">
+                <button class="btn btn-success" onclick="addNewRecord()">
+                    <i class="fas fa-plus-circle"></i> إضافة مستأجر جديد
+                </button>
+                <button class="btn btn-gold" onclick="exportToExcel()">
+                    <i class="fas fa-file-excel"></i> تصدير إكسل
+                </button>
+                <button class="btn btn-primary" onclick="importFromCSV()">
+                    <i class="fas fa-cloud-download-alt"></i> تحديث من المصدر
+                </button>
+                <button class="btn btn-warning" onclick="window.print()">
+                    <i class="fas fa-print"></i> طباعة
+                </button>
+            </div>
+
+            <div class="controls">
+                <div class="search-box">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="globalSearch" placeholder="ابحث بالاسم • الرقم • الإيجار • التعديات • أي شيء...">
+                </div>
+            </div>
+
+            <div class="stats">
+                تم العثور على <strong><span id="resultCount">0</span></strong> مستأجر من إجمالي <strong><span id="totalCount">0</span></strong> مستأجر
+                • إجمالي الإيجارات: <strong style="color:var(--success)"><span id="totalRent">0</span> جنيه</strong>
+            </div>
+
+            <div class="table-container">
+                <table id="resultsTable">
+                    <thead>
+                        <tr>
+                            <th>م</th>
+                            <th>اسم المستأجر</th>
+                            <th>الناحية</th>
+                            <th>س.ط.ف</th>
+                            <th>التعديات</th>
+                            <th>الإيجار</th>
+                            <th>خفر</th>
+                            <th>تأمينات</th>
+                            <th>بريد</th>
+                            <th>3%</th>
+                            <th class="money">جملة الإيجار</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="card-view" id="cardView"></div>
+        </div>
+    </div>
+
+    <!-- نافذة الإضافة والتعديل -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header" id="modalTitle">إضافة مستأجر جديد</div>
+            <span class="close" onclick="closeModal()">×</span>
+            <div class="modal-body">
+                <form id="recordForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>رقم المستأجر</label>
+                            <input type="number" id="id" required>
+                        </div>
+                        <div class="form-group">
+                            <label>اسم المستأجر</label>
+                            <input type="text" id="holder" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>س</label>
+                            <input type="number" id="s" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>ط</label>
+                            <input type="number" id="t" min="0" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>ف</label>
+                            <input type="number" id="f" min="0" value="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>التعديات</label>
+                        <input type="text" id="encroach" value="لا يوجد">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>الإيجار الأساسي</label>
+                            <input type="number" step="0.01" id="rent" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>الخفر</label>
+                            <input type="number" step="0.01" id="guard" value="0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>التأمينات</label>
+                            <input type="number" step="0.01" id="insurance" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>البريد</label>
+                            <input type="number" step="0.01" id="post" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>3%</label>
+                            <input type="number" step="0.01" id="threePercent" value="0">
+                        </div>
+                    </div>
+
+                    <div class="total-calc">
+                        جملة الإيجار التلقائية: <span id="autoTotal" style="font-size:1.8rem;color:var(--success)">0</span> جنيه
+                    </div>
+
+                    <input type="hidden" id="editIndex" value="-1">
+                    <div style="text-align:center;margin-top:30px">
+                        <button type="button" class="btn btn-success" onclick="saveRecord()">حفظ السجل</button>
+                        <button type="button" class="btn btn-danger" onclick="closeModal()">إلغاء</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CSV_URL = "https://raw.githubusercontent.com/abukora/waqf-pro/main/waqf2-pro.csv";
+        let data = JSON.parse(localStorage.getItem('waqfMalData')) || [];
+        let fuse;
+
+        function calculateTotal(r) {
+            return (parseFloat(r.rent)||0) + (parseFloat(r.guard)||0) + (parseFloat(r.insurance)||0) + 
+                   (parseFloat(r.post)||0) + (parseFloat(r.threePercent)||0);
+        }
+
+        function updateAutoTotal() {
+            const rent = parseFloat(document.getElementById('rent').value) || 0;
+            const guard = parseFloat(document.getElementById('guard').value) || 0;
+            const ins = parseFloat(document.getElementById('insurance').value) || 0;
+            const post = parseFloat(document.getElementById('post').value) || 0;
+            const three = parseFloat(document.getElementById('threePercent').value) || 0;
+            document.getElementById('autoTotal').textContent = (rent + guard + ins + post + three).toFixed(2);
+        }
+
+        ['rent','guard','insurance','post','threePercent'].forEach(id => {
+            document.getElementById(id)?.addEventListener('input', updateAutoTotal);
+        });
+
+        function saveData() {
+            localStorage.setItem('waqfMalData', JSON.stringify(data));
+        }
+
+        function exportToExcel() {
+            const filtered = getCurrentResults();
+            const exportData = filtered.map(r => ({
+                "م": r.id,
+                "اسم المستأجر": r.holder,
+                "الناحية": "البقلية",
+                "س": r.s, "ط": r.t, "ف": r.f,
+                "التعديات": r.encroach,
+                "الايجار": r.rent,
+                "الخفر": r.guard,
+                "التأمينات": r.insurance,
+                "البريد": r.post,
+                "3%": r.threePercent,
+                "جملة الايجار": calculateTotal(r).toFixed(2)
+            }));
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "إيجارات الوقف");
+            XLSX.writeFile(wb, "إيجارات_وقف_فاطمة_هانم_" + new Date().toISOString().slice(0,10) + ".xlsx");
+        }
+
+        function importFromCSV() {
+            if(confirm("سيتم دمج البيانات الجديدة مع بياناتك الحالية. موافق؟")) {
+                Papa.parse(CSV_URL, {
+                    download: true, header: true, skipEmptyLines: true, encoding: "UTF-8",
+                    complete: res => {
+                        const newData = res.data.map(r => ({
+                            id: parseInt(r["م"] || r["م"] || 0),
+                            holder: String(r["اسم المستأجر"] || "").trim(),
+                            s: parseInt(r["س"] || 0)||0,
+                            t: parseInt(r["ط"] || 0)||0,
+                            f: parseInt(r["ف"] || 0)||0,
+                            encroach: String(r["التعديات"] || "لا يوجد").trim(),
+                            rent: parseFloat(r["الايجار"] || 0),
+                            guard: parseFloat(r["الخفر"] || 0),
+                            insurance: parseFloat(r["التأمينات"] || 0),
+                            post: parseFloat(r["البريد"] || 0),
+                            threePercent: parseFloat(r["3%"] || 0) || 0
+                        })).filter(r => r.holder);
+                        data = [...data.filter(d => !newData.some(n => n.id === d.id)), ...newData];
+                        saveData();
+                        renderResults(data);
+                        alert("تم التحديث بنجاح! عدد السجلات: " + data.length);
+                    }
+                });
+            }
+        }
+
+        function getCurrentResults() {
+            let results = [...data];
+            const q = document.getElementById('globalSearch').value.trim();
+            if (q) {
+                if (!fuse) fuse = new Fuse(data, {keys: Object.keys(data[0]||{}), threshold: 0.35});
+                results = fuse.search(q).map(x => x.item);
+            }
+            return results.sort((a,b) => a.id - b.id);
+        }
+
+        function renderResults(items) {
+            document.getElementById('resultCount').textContent = items.length;
+            document.getElementById('totalCount').textContent = data.length;
+            document.getElementById('totalRent').textContent = items.reduce((s,r) => s + calculateTotal(r), 0).toFixed(0);
+
+            const tbody = document.getElementById('tableBody');
+            const cards = document.getElementById('cardView');
+            tbody.innerHTML = ''; cards.innerHTML = '';
+
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="12" style="padding:80px;font-size:1.5rem;color:#999">لا توجد نتائج</td></tr>`;
+                return;
+            }
+
+            items.forEach((item, i) => {
+                const total = calculateTotal(item).toFixed(2);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${item.id}</strong></td>
+                    <td><strong>${item.holder}</strong></td>
+                    <td>البقلية</td>
+                    <td>${item.s}س ${item.t}ط ${item.f}ف</td>
+                    <td class="encroach">${item.encroach}</td>
+                    <td class="money">${item.rent.toFixed(2)}</td>
+                    <td>${item.guard.toFixed(2)}</td>
+                    <td>${item.insurance.toFixed(2)}</td>
+                    <td>${item.post.toFixed(2)}</td>
+                    <td>${item.threePercent.toFixed(2)}</td>
+                    <td class="money">${total}</td>
+                    <td class="actions-col">
+                        <a href="#" class="edit-btn" onclick="editRecord(${data.indexOf(item)})"><i class="fas fa-edit"></i></a>
+                        <a href="#" class="delete-btn" onclick="deleteRecord(${data.indexOf(item)})"><i class="fas fa-trash"></i></a>
+                    </td>`;
+                tbody.appendChild(tr);
+
+                const card = document.createElement('div'); card.className = 'card';
+                card.innerHTML = `
+                    <h3>رقم ${item.id} - ${item.holder}</h3>
+                    <p><span>المساحة:</span> ${item.s} سهم، ${item.t} طسوج، ${item.f} فدان</p>
+                    <p><span>التعديات:</span> <strong class="encroach">${item.encroach}</strong></p>
+                    <p><span>الإيجار:</span> ${item.rent.toFixed(2)} جنيه</p>
+                    <p><span>خفر + تأمينات + بريد + 3%:</span> ${(item.guard+item.insurance+item.post+item.threePercent).toFixed(2)} جنيه</p>
+                    <p style="font-size:1.5rem;color:var(--success)"><strong>جملة الإيجار: ${total} جنيه</strong></p>
+                    <div style="text-align:center;margin-top:20px">
+                        <button class="btn btn-warning" onclick="editRecord(${data.indexOf(item)})">تعديل</button>
+                        <button class="btn btn-danger" onclick="deleteRecord(${data.indexOf(item)})">حذف</button>
+                    </div>`;
+                cards.appendChild(card);
+            });
+        }
+
+        function addNewRecord() {
+            document.getElementById('modalTitle').textContent = 'إضافة مستأجر جديد';
+            document.getElementById('recordForm').reset();
+            document.getElementById('encroach').value = 'لا يوجد';
+            document.getElementById('editIndex').value = '-1';
+            updateAutoTotal();
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function editRecord(idx) {
+            const r = data[idx];
+            document.getElementById('modalTitle').textContent = 'تعديل بيانات المستأجر';
+            document.getElementById('id').value = r.id;
+            document.getElementById('holder').value = r.holder;
+            document.getElementById('s').value = r.s;
+            document.getElementById('t').value = r.t;
+            document.getElementById('f').value = r.f;
+            document.getElementById('encroach').value = r.encroach;
+            document.getElementById('rent').value = r.rent;
+            document.getElementById('guard').value = r.guard;
+            document.getElementById('insurance').value = r.insurance;
+            document.getElementById('post').value = r.post;
+            document.getElementById('threePercent').value = r.threePercent;
+            document.getElementById('editIndex').value = idx;
+            updateAutoTotal();
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function saveRecord() {
+            const idx = parseInt(document.getElementById('editIndex').value);
+            const rec = {
+                id: parseInt(document.getElementById('id').value),
+                holder: document.getElementById('holder').value.trim(),
+                s: parseInt(document.getElementById('s').value)||0,
+                t: parseInt(document.getElementById('t').value)||0,
+                f: parseInt(document.getElementById('f').value)||0,
+                encroach: document.getElementById('encroach').value.trim(),
+                rent: parseFloat(document.getElementById('rent').value)||0,
+                guard: parseFloat(document.getElementById('guard').value)||0,
+                insurance: parseFloat(document.getElementById('insurance').value)||0,
+                post: parseFloat(document.getElementById('post').value)||0,
+                threePercent: parseFloat(document.getElementById('threePercent').value)||0
+            };
+            if (!rec.holder || !rec.id) { alert("الرجاء ملء الرقم واسم المستأجر"); return; }
+            if (idx === -1) data.push(rec);
+            else data[idx] = rec;
+            data.sort((a,b) => a.id - b.id);
+            saveData();
+            renderResults(getCurrentResults());
+            closeModal();
+        }
+
+        function deleteRecord(idx) {
+            if (confirm("تأكيد حذف هذا المستأجر نهائيًا؟")) {
+                data.splice(idx, 1);
+                saveData();
+                renderResults(getCurrentResults());
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('modal').style.display = 'none';
+        }
+
+        document.getElementById('globalSearch').addEventListener('input', () => {
+            setTimeout(() => renderResults(getCurrentResults()), 300);
+        });
+
+        if (data.length === 0) {
+            Papa.parse(CSV_URL, {
+                download: true, header: true, skipEmptyLines: true, encoding: "UTF-8",
+                complete: res => {
+                    data = res.data.map(r => ({
+                        id: parseInt(r["م"] || 0),
+                        holder: String(r["اسم المستأجر"] || "").trim(),
+                        s: parseInt(r["س"] || 0)||0,
+                        t: parseInt(r["ط"] || 0)||0,
+                        f: parseInt(r["ف"] || 0)||0,
+                        encroach: String(r["التعديات"] || "لا يوجد").trim(),
+                        rent: parseFloat(r["الايجار"] || 0),
+                        guard: parseFloat(r["الخفر"] || 0),
+                        insurance: parseFloat(r["التأمينات"] || 0),
+                        post: parseFloat(r["البريد"] || 0),
+                        threePercent: parseFloat(r["3%"] || 0) || 0
+                    })).filter(r => r.holder);
+                    saveData();
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('app').style.display = 'block';
+                    renderResults(data);
+                }
+            });
+        } else {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('app').style.display = 'block';
+            renderResults(data);
+        }
+
+        window.onclick = e => { if (e.target === document.getElementById('modal')) closeModal(); };
+    </script>
+</body>
+</html>
